@@ -4,6 +4,7 @@
     const weather = ref([])    
     const loading = ref(true)
     const error = ref('')
+    const selectedProvince = ref('น่าน')
     
     const districts = ref([])
 
@@ -175,9 +176,10 @@
         return 'https://api.open-meteo.com/v1/forecast?' + params 
     }
     
-    async function loadWeather(province) {
+    async function loadWeather(province = selectedProvince.value) {
         loading.value = true
         error.value = ''
+        selectedProvince.value = province
         if(province == "เชียงราย"){
             districts.value = districts_chiang_rai
         }else if(province == "เชียงใหม่"){
@@ -199,7 +201,6 @@
         }else{
             districts.value = districts_nan
         }
-
         try { 
             const res = await fetch(buildUrl()) 
             if (!res.ok) throw new Error('HTTP ' + res.status) 
@@ -219,11 +220,12 @@
 </script>
 
 <template> 
-    <main class="page"> 
-        <h1>สภาพอากาศ จ.น่าน</h1> 
+    <v-container> 
+        <h1>สภาพอากาศ จ.{{ selectedProvince }}</h1> 
         <v-btn color="primary" size="large" append-icon="mdi-refresh" block class="mb-2" @click="loadWeather">รีเฟรช</v-btn>
         <v-select
             label="เลือกจังหวัด"
+            v-model="selectedProvince"
             :items="[
                 'เชียงราย',
                 'เชียงใหม่',
@@ -241,20 +243,21 @@
         </v-select>
         <p v-if="loading">กำลังโหลด...</p>    
         <p v-else-if="error" class="error">{{ error }}</p> 
-        <div v-else class="grid"> 
-            <v-card elevation="5" v-for="d in weather" :key="d.name" class="card"> 
-                <h2>{{ d.name }}</h2> 
-                <p class="icon">{{ weatherText(d.weather_code).icon }}</p> 
-                <p class="temp">{{ d.temperature_2m }} °C</p> 
-                <p>ความชื้น {{ d.relative_humidity_2m }}%</p> 
-                <p>{{ weatherText(d.weather_code).text }}</p> 
-            </v-card> 
-        </div> 
-    </main> 
+        <v-row v-else >
+            <v-col cols="12" md="4" v-for="d in weather" :key="d.name">
+                <v-card elevation="5"  class="card"> 
+                    <h2>{{ d.name }}</h2> 
+                    <p class="icon">{{ weatherText(d.weather_code).icon }}</p> 
+                    <p class="temp">{{ d.temperature_2m }} °C</p> 
+                    <p>ความชื้น {{ d.relative_humidity_2m }}%</p> 
+                    <p>{{ weatherText(d.weather_code).text }}</p> 
+                </v-card>
+            </v-col> 
+        </v-row> 
+    </v-container> 
 </template>
 
 <style scoped> 
-    .page { max-width: 1100px; margin: 0 auto; padding: 24px; } 
     .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -269,13 +272,7 @@
         transition: all 0.3s ease;
     } 
     .v-card:hover {
-        background: #eaf6ec;
-        border-radius: 16px;
-        padding: 16px;
-        text-align: center; 
-        border: 4px solid #1f7a45;
-        background: darken(#eaf6ec, 5%);
-        border: 4px solid darken(#1f7a45, 5%);
+        transform: scale(1.03);
     }
     .card h2 { color: #1f7a45; font-size: 20px; } 
     .temp { font-size: 36px; font-weight: bold; } 
